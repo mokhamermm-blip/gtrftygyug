@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>X O Offline Ultimate</title>
+<style>
+body{
+font-family: Arial;
+background:linear-gradient(45deg,#1e1e2f,#2c3e50);
+color:white;
+text-align:center;
+}
+h1{margin-top:10px;}
+.board{
+display:grid;
+grid-template-columns:repeat(3,110px);
+gap:10px;
+justify-content:center;
+margin-top:20px;
+}
+.cell{
+background:white;
+height:110px;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+border-radius:12px;
+transition:0.3s;
+}
+.cell img{width:80px;height:80px;}
+.cell.win{background:#00cec9;transform:scale(1.1);}
+button{
+margin:5px;padding:10px 15px;border:none;border-radius:8px;cursor:pointer;background:#00b894;color:white;
+}
+#status{margin-top:15px;font-size:20px;}
+#score{margin-top:10px;}
+.winEffect{animation:shake 0.4s;}
+@keyframes shake{
+0%{transform:translateX(0);}
+25%{transform:translateX(5px);}
+50%{transform:translateX(-5px);}
+75%{transform:translateX(5px);}
+100%{transform:translateX(0);}
+}
+</style>
+</head>
+<body>
+
+<h1>🔥 X O Offline Ultimate 🔥</h1>
+
+<div>
+<button onclick="setMode('ai')">🤖 ضد الكمبيوتر</button>
+<button onclick="setMode('2p')">👥 ضد شخص</button>
+</div>
+
+<div>
+<button onclick="setLevel('easy')">😄 سهل</button>
+<button onclick="setLevel('medium')">😐 متوسط</button>
+<button onclick="setLevel('hard')">😈 صعب</button>
+</div>
+
+<div id="status">اختار وضع اللعب</div>
+<div id="score">X: 0 | O: 0</div>
+
+<div class="board">
+<div class="cell" onclick="play(0)"></div>
+<div class="cell" onclick="play(1)"></div>
+<div class="cell" onclick="play(2)"></div>
+<div class="cell" onclick="play(3)"></div>
+<div class="cell" onclick="play(4)"></div>
+<div class="cell" onclick="play(5)"></div>
+<div class="cell" onclick="play(6)"></div>
+<div class="cell" onclick="play(7)"></div>
+<div class="cell" onclick="play(8)"></div>
+</div>
+
+<button onclick="restart()">🔄 إعادة</button>
+
+<audio id="clickSound">
+<source src="https://www.soundjay.com/button/sounds/button-16.mp3">
+</audio>
+
+<script>
+let board=["","","","","","","","",""];
+let currentPlayer="X";
+let gameOver=false;
+let mode=null;
+let level="easy";
+let scoreX=0, scoreO=0;
+
+const imgX="https://i.imgur.com/2sI3C2v.png";
+const imgO="https://i.imgur.com/8e8CZcr.png";
+
+function setMode(m){mode=m;restart();}
+function setLevel(l){level=l;restart();}
+
+function play(i){
+if(board[i]!==""||gameOver||!mode)return;
+document.getElementById("clickSound").play();
+board[i]=currentPlayer;
+update();
+let win=checkWinner();
+if(win){end(currentPlayer+" فاز",win);return;}
+if(!board.includes("")){end("تعادل");return;}
+if(mode==="ai" && currentPlayer==="X"){currentPlayer="O";setTimeout(aiMove,300);}
+else{switchPlayer();}
+}
+
+function aiMove(){
+let move;
+if(level==="easy"){move=randomMove();}
+else if(level==="medium"){move=Math.random()<0.5?randomMove():bestMove();}
+else{move=bestMove();}
+board[move]="O";
+update();
+let win=checkWinner();
+if(win){end("الكمبيوتر فاز",win);return;}
+if(!board.includes("")){end("تعادل");return;}
+currentPlayer="X";
+updateStatus();
+}
+
+function randomMove(){let empty=board.map((v,i)=>v===""?i:null).filter(v=>v!==null);return empty[Math.floor(Math.random()*empty.length)];}
+
+function bestMove(){
+let bestScore=-Infinity,move;
+for(let i=0;i<9;i++){
+if(board[i]===""){
+board[i]="O";
+let score=minimax(false);
+board[i]="";
+if(score>bestScore){bestScore=score;move=i;}
+}
+}return move;
+}
+
+function minimax(isMax){
+let win=checkWinner();
+if(win==="X")return -1;
+if(win==="O")return 1;
+if(!board.includes(""))return 0;
+if(isMax){
+let best=-Infinity;
+for(let i=0;i<9;i++){
+if(board[i]===""){
+board[i]="O";
+best=Math.max(best,minimax(false));
+board[i]="";
+}
+}
+return best;
+}else{
+let best=Infinity;
+for(let i=0;i<9;i++){
+if(board[i]===""){
+board[i]="X";
+best=Math.min(best,minimax(true));
+board[i]="";
+}
+}
+return best;
+}
+}
+
+function switchPlayer(){currentPlayer=currentPlayer==="X"?"O":"X";updateStatus();}
+function updateStatus(){document.getElementById("status").innerText=mode==="ai"? (currentPlayer==="X"?"دورك":"دور الكمبيوتر"):"الدور: "+currentPlayer;}
+
+function update(){
+document.querySelectorAll(".cell").forEach((c,i)=>{
+c.innerHTML="";
+if(board[i]==="X"){let img=document.createElement("img");img.src=imgX;c.appendChild(img);}
+if(board[i]==="O"){let img=document.createElement("img");img.src=imgO;c.appendChild(img);}
+});
+updateStatus();
+}
+
+function checkWinner(){
+let w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+for(let a of w){let[x,y,z]=a;if(board[x]&&board[x]===board[y]&&board[x]===board[z])return [x,y,z];}
+return null;
+}
+
+function end(msg,combo){
+document.getElementById("status").innerText=msg;gameOver=true;
+if(msg.includes("X"))scoreX++;else if(msg.includes("O")||msg.includes("الكمبيوتر"))scoreO++;
+document.getElementById("score").innerText=X: ${scoreX} | O: ${scoreO};
+document.body.classList.add("winEffect");setTimeout(()=>document.body.classList.remove("winEffect"),400);
+if(combo)combo.forEach(i=>document.querySelectorAll(".cell")[i].classList.add("win"));
+}
+
+function restart(){board=["","","","","","","","",""];gameOver=false;currentPlayer="X";document.querySelectorAll(".cell").forEach(c=>{c.innerHTML="";c.classList.remove("win");});updateStatus();}
+</script>
+
+</body>
+</html>
